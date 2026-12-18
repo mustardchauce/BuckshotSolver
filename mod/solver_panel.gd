@@ -157,7 +157,6 @@ func build(owner):
 	col.add_child(header)
 	var title = Label.new()
 	header_title = title
-	message(title, "恶魔轮盘  /  SOLVER")
 	title.add_theme_color_override("font_color", Color("e6c68a"))
 	title.add_theme_font_size_override("font_size", 21)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -304,7 +303,7 @@ func apply_collapsed():
 	compact_summary.visible = collapsed
 	compact_controls.visible = collapsed
 	message(collapse_button, "+ 展开" if collapsed else "− 收起")
-	message(header_title, "恶魔轮盘" if collapsed else "恶魔轮盘 / SOLVER")
+	message(header_title, "求解器 %s" if collapsed else "恶魔轮盘 / 求解器 %s", [OS.get_environment("SOLVER_RELEASE")])
 	header_title.add_theme_font_size_override("font_size", 18 if collapsed else 21)
 	clamp_panel()
 

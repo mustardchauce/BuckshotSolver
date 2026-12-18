@@ -1,5 +1,5 @@
 {
-  "恶魔轮盘  /  SOLVER": "BuckshotSolver",
+  "恶魔轮盘 / 求解器 %s": "BuckshotSolver %s",
   "拖动标题移动面板；右下角调整尺寸": "Drag the title to move the panel. Drag the lower right corner to resize.",
   "− 收起": "− Fold",
   "F8 隐藏": "F8 Hide",
@@ -55,8 +55,7 @@
   "服务 / 可用": "Solver",
   "系统内存": "System",
   "+ 展开": "+ Expand",
-  "恶魔轮盘": "Solver",
-  "恶魔轮盘 / SOLVER": "BuckshotSolver",
+  "求解器 %s": "Solver %s",
   "约 ": "About ",
   "本轮预计各自消耗 · 我方 %.2f 件 · 庄家 %.2f 件": "Expected items used · You %.2f · Dealer %.2f",
   "另从对方取用 · 我方 %.2f 件 · 庄家 %.2f 件": "Items stolen · You %.2f · Dealer %.2f",

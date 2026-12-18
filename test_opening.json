@@ -1,6 +1,6 @@
 [
   {
-    "session": "synthetic-magnifier",
+    "session": "synthetic-magnifier-1.0",
     "client_request_id": "step-1",
     "revision": 1,
     "load_id": 1,
@@ -35,7 +35,7 @@
     "max_nodes": 40000000
   },
   {
-    "session": "synthetic-magnifier",
+    "session": "synthetic-magnifier-1.0",
     "client_request_id": "step-2",
     "revision": 3,
     "load_id": 1,
@@ -81,7 +81,7 @@
     "max_nodes": 40000000
   },
   {
-    "session": "synthetic-magnifier",
+    "session": "synthetic-magnifier-1.0",
     "client_request_id": "step-3",
     "revision": 5,
     "load_id": 1,

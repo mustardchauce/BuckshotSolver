@@ -5,6 +5,7 @@ from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
+from lab import __version__
 from lab.policy import service
 from continuation import goal_probability
 import native_backend
@@ -13,6 +14,9 @@ import search
 
 def main():
     cases = json.loads(Path(__file__).with_name("examples.json").read_bytes())
+    print(f"BuckshotSolver {__version__} | Offline examples")
+    if any(c["expected"].get("solver_version", __version__) != __version__ for c in cases):
+        print("These estimates were recorded with a different version of BuckshotSolver.")
     with service.active(), patch.object(native_backend, "worker_count", lambda *args: 1):
         print(f"{'Case':<14} {'Action':<12} {'Goal':<8} {'Estimate':>9} {'Nodes':>7} {'Time':>10}")
         for case in cases:

@@ -83,13 +83,17 @@ func _test_languages(ui, result) -> bool:
 	var locale = TranslationServer.get_locale()
 	var original = ui.public_history.duplicate(true)
 	var action = {"type":"USE_ITEM", "item":"ADRENALINE", "steal":"MAGNIFIER"}
+	var release = OS.get_environment("SOLVER_RELEASE")
+	if release.is_empty(): return false
 	_choose(panel, 0)
+	if panel.header_title.text != (("求解器 " if panel.collapsed else "恶魔轮盘 / 求解器 ") + release): return false
 	if panel.tabs.get_tab_title(1) != "常规" or ui.apply_button.text != "执行一步": return false
 	ui._set_execution(2)
 	var epoch = ui.execution_epoch
 	panel.begin_search()
 	panel.show_search_progress(4, 50, 1.5, 1000, action)
 	_choose(panel, 1)
+	if panel.header_title.text != (("Solver " if panel.collapsed else "BuckshotSolver ") + release): return false
 	if panel.language_picker.disabled or panel.settings.language != "en": return false
 	if panel.tabs.get_tab_title(1) != "General" or ui.apply_button.text != "Play step": return false
 	if not panel.progress_label.text.contains("Use Adrenaline → Steal Magnifying Glass"): return false

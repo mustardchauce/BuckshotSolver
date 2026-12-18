@@ -1,5 +1,6 @@
 """Apply local observation hooks to an isolated offline copy. Never distribute runtime/."""
 from pathlib import Path
+from lab import __version__
 import struct, hashlib, shutil, json, os, re, string, subprocess, sys
 ROOT=Path(__file__).resolve().parent
 # Where the unmodified game lives. Discovered in this order, and nothing here is game data that
@@ -212,7 +213,7 @@ def build():
     if (stamp.exists() and target.is_file() and (folder/dll.name).exists()
             and stamp.read_text() == key):
         return target
-    print("Building an offline copy from your Steam installation...",flush=True)
+    print(f"BuckshotSolver {__version__} | Building an offline copy from your Steam installation...",flush=True)
     with tempfile.TemporaryDirectory(dir=folder) as temp, original.open('rb') as f:
         tmp=Path(temp)
         f.seek(-12,2)

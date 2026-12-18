@@ -1,2 +1,3 @@
+# Preserve source and model bytes for the BuckshotSolver 1.0 integrity checks.
 * -text
 *.npz binary

@@ -1,3 +1,5 @@
+# Keep local distributions and generated game files out of the source tree.
+/BuckshotSolver-*.zip
 /runtime/
 /replays/
 .env*

@@ -15,6 +15,7 @@
       "retain_items": true
     },
     "expected": {
+      "solver_version": "1.0",
       "action": "OPPONENT",
       "goal": "stage",
       "probability": 0.5
@@ -38,6 +39,7 @@
       "retain_items": true
     },
     "expected": {
+      "solver_version": "1.0",
       "action": "MAGNIFIER",
       "goal": "stage",
       "probability": 1
@@ -61,6 +63,7 @@
       "retain_items": true
     },
     "expected": {
+      "solver_version": "1.0",
       "action": "MAGNIFIER",
       "goal": "stage",
       "probability": 1
@@ -84,6 +87,7 @@
       "retain_items": true
     },
     "expected": {
+      "solver_version": "1.0",
       "action": "OPPONENT",
       "goal": "carry",
       "probability": 0.951780448

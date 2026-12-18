@@ -94,7 +94,8 @@ func _ready():
 	progress_request.timeout = 5
 	progress_request.request_completed.connect(_progress_completed)
 	add_child(progress_request)
-	_record({"session_start":session_id,"version":4})
+	# Keep the replay format number independent of the displayed release.
+	_record({"session_start":session_id,"version":4,"solver_version":OS.get_environment("SOLVER_RELEASE")})
 	print("BUCKSHOT_SOLVER_OVERLAY_READY")
 
 func _mode_changed(_index):

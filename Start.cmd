@@ -1,5 +1,6 @@
 @echo off
 setlocal
+title BuckshotSolver 1.0
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
     where py >nul 2>&1

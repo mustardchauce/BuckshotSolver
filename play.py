@@ -43,7 +43,8 @@ def launch(test=False):
         try:
             opts=['--max-fps','60']
             url=f'http://127.0.0.1:{listener.server_port}/{token}/solve'
-            env=dict(os.environ,APPDATA=str(instance),LOCALAPPDATA=str(instance),SOLVER_ENDPOINT=url)
+            env=dict(os.environ,APPDATA=str(instance),LOCALAPPDATA=str(instance),
+                     SOLVER_ENDPOINT=url,SOLVER_RELEASE=__version__)
             if test:
                 opts=['--headless','--audio-driver','Dummy','--script',(ROOT/'mod/validate.gd').as_posix()]
             log=exe.parent/'game-session.log'
