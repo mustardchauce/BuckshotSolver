@@ -1,0 +1,141 @@
+[
+  {
+    "session": "synthetic-magnifier",
+    "client_request_id": "step-1",
+    "revision": 1,
+    "load_id": 1,
+    "mode": "public",
+    "public": {
+      "hp": 1,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [
+        "magnifying glass"
+      ],
+      "dealer_items": [],
+      "beliefs": [
+        [0, 1],
+        [1, 0]
+      ],
+      "retain_items": true
+    },
+    "history": [
+      {
+        "kind": "load",
+        "args": [1, 1]
+      }
+    ],
+    "engine": "auto",
+    "value_model": "continuation",
+    "reserve_weight": 1,
+    "seconds": 9,
+    "extended_budget": true,
+    "max_depth": 30,
+    "max_nodes": 40000000
+  },
+  {
+    "session": "synthetic-magnifier",
+    "client_request_id": "step-2",
+    "revision": 3,
+    "load_id": 1,
+    "mode": "public",
+    "public": {
+      "hp": 1,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [],
+      "dealer_items": [],
+      "beliefs": [
+        [0, 1]
+      ],
+      "retain_items": true
+    },
+    "history": [
+      {
+        "kind": "load",
+        "args": [1, 1]
+      },
+      {
+        "kind": "player_item",
+        "args": [
+          "magnifying glass",
+          false
+        ]
+      },
+      {
+        "kind": "reveal",
+        "args": [
+          0,
+          "blank"
+        ]
+      }
+    ],
+    "engine": "auto",
+    "value_model": "continuation",
+    "reserve_weight": 1,
+    "seconds": 9,
+    "extended_budget": true,
+    "max_depth": 30,
+    "max_nodes": 40000000
+  },
+  {
+    "session": "synthetic-magnifier",
+    "client_request_id": "step-3",
+    "revision": 5,
+    "load_id": 1,
+    "mode": "public",
+    "public": {
+      "hp": 1,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [],
+      "dealer_items": [],
+      "beliefs": [
+        [1]
+      ],
+      "retain_items": true
+    },
+    "history": [
+      {
+        "kind": "load",
+        "args": [1, 1]
+      },
+      {
+        "kind": "player_item",
+        "args": [
+          "magnifying glass",
+          false
+        ]
+      },
+      {
+        "kind": "reveal",
+        "args": [
+          0,
+          "blank"
+        ]
+      },
+      {
+        "kind": "player_shoot",
+        "args": [
+          "self"
+        ]
+      },
+      {
+        "kind": "pop",
+        "args": [
+          "blank"
+        ]
+      }
+    ],
+    "engine": "auto",
+    "value_model": "continuation",
+    "reserve_weight": 1,
+    "seconds": 9,
+    "extended_budget": true,
+    "max_depth": 30,
+    "max_nodes": 40000000
+  }
+]

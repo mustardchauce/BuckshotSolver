@@ -1,0 +1,92 @@
+[
+  {
+    "id": "even-odds",
+    "public": {
+      "hp": 1,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [],
+      "dealer_items": [],
+      "beliefs": [
+        [1, 0],
+        [0, 1]
+      ],
+      "retain_items": true
+    },
+    "expected": {
+      "action": "OPPONENT",
+      "goal": "stage",
+      "probability": 0.5
+    }
+  },
+  {
+    "id": "inspect",
+    "public": {
+      "hp": 1,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [
+        "magnifying glass"
+      ],
+      "dealer_items": [],
+      "beliefs": [
+        [1, 0],
+        [0, 1]
+      ],
+      "retain_items": true
+    },
+    "expected": {
+      "action": "MAGNIFIER",
+      "goal": "stage",
+      "probability": 1
+    }
+  },
+  {
+    "id": "clear",
+    "public": {
+      "hp": 2,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 2,
+      "items": [
+        "magnifying glass"
+      ],
+      "dealer_items": [],
+      "beliefs": [
+        [1, 0],
+        [0, 1]
+      ],
+      "retain_items": true
+    },
+    "expected": {
+      "action": "MAGNIFIER",
+      "goal": "stage",
+      "probability": 1
+    }
+  },
+  {
+    "id": "carry",
+    "public": {
+      "hp": 2,
+      "dealer_hp": 1,
+      "max_hp": 2,
+      "stage": 3,
+      "items": [
+        "magnifying glass"
+      ],
+      "dealer_items": [],
+      "beliefs": [
+        [1, 0],
+        [0, 1]
+      ],
+      "retain_items": true
+    },
+    "expected": {
+      "action": "OPPONENT",
+      "goal": "carry",
+      "probability": 0.951780448
+    }
+  }
+]
