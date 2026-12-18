@@ -132,7 +132,7 @@ BASELINE_ITEM_VALUE = dict(ITEM_VALUE)
 
 SEARCH_PRESETS = {
     "baseline": {
-        "description": "原始 v4.x 配置。",
+        "description": "原始基准配置。",
         "item_value": BASELINE_ITEM_VALUE,
         "search": {},
         "low_hp_penalty_1": 0.0,

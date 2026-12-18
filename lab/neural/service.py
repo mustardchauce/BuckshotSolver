@@ -19,7 +19,7 @@ import public_tracker as tracker
 import search
 import server
 
-PACKAGE=ROOT/'lab/models/public_v4.json'
+PACKAGE=ROOT/'lab/models/public_neural.json'
 BASE_REBASE=tracker.rebase
 BASE_STATUS=server.status
 BASE_FINGERPRINT=server.MODEL_FINGERPRINT
@@ -56,12 +56,12 @@ def corrected_rebase(group,initial,public,predictor,cleared,model=None):
 def read_package(filename=PACKAGE):
     path=Path(filename).resolve()
     doc=batch.read(path)
-    if (doc.get('schema')!='public-play-v4' or doc.get('base')!=BASE_FINGERPRINT or
+    if (doc.get('schema')!='public-play-neural-1' or doc.get('base')!=BASE_FINGERPRINT or
         doc.get('model')!=Path(doc.get('model','')).name):
-        raise ValueError('V4 is not packaged for this build of the solver')
+        raise ValueError('Incompatible neural model package for this build')
     weights=(path.parent/doc['model']).resolve()
     if weights.parent!=path.parent or weights.suffix!='.npz':raise ValueError('invalid model filename')
-    if model.digest(weights)!=doc['sha256']:raise ValueError('V4 parameter checksum mismatch')
+    if model.digest(weights)!=doc['sha256']:raise ValueError('Neural parameter checksum mismatch')
     m=model.load(weights,doc['sha256'])
     if not isinstance(m,model.Neural):raise ValueError('expected neural boundary')
     kernel=build.identity()
@@ -69,14 +69,14 @@ def read_package(filename=PACKAGE):
     if not math.isfinite(doc['display_carry']) or abs(doc['display_carry'])>1.:
         raise ValueError('invalid display calibration')
     if os.getenv('BUCKSHOT_ENGINE','').lower()=='python':
-        raise RuntimeError('V4 requires native mode. BUCKSHOT_ENGINE is set to python')
+        raise RuntimeError('Neural evaluation requires native mode. BUCKSHOT_ENGINE is set to python')
     # Include the base fingerprint, all code changing in-game answers, the
     # actual parameter hash and the exact native binary in the service id.
     h=sha256()
     for f in (path,HERE/'service.py',HERE/'model.py',HERE/'build.py',HERE/'__init__.py',HERE/'neural.hpp'):
         h.update(f.read_bytes())
     h.update(kernel['sha256'].encode())
-    details=dict(model_fingerprint=h.hexdigest()[:16],value_generation='V4',native_build=kernel['source_id'],
+    details=dict(model_fingerprint=h.hexdigest()[:16],value_generation='neural',native_build=kernel['source_id'],
                  weights=doc['sha256'],display_carry=doc['display_carry'],model=doc['model'])
     return m,details
 
@@ -108,7 +108,7 @@ def main():
         print(json.dumps(info,sort_keys=True),flush=True)
         with server.ThreadingHTTPServer(('127.0.0.1',a.port),server.Handler) as listener:
             print('Restored public checkpoints',server.restore_replays(),flush=True)
-            print('V4 is ready on loopback port',listener.server_port,flush=True)
+            print('Neural solver ready on loopback port',listener.server_port,flush=True)
             listener.serve_forever()
 
 

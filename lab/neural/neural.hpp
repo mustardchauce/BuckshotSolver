@@ -2,9 +2,9 @@
 // Header included in the separate opt-in build only. The Python owner
 // validates sizes and finite parameters before installing an immutable blob.
 namespace bs {
-constexpr int V4_MARKER=-4107;
-constexpr int V4_TABLE=1470;
-inline double v4_activation(double value,int act) {
+constexpr int NEURAL_MARKER=-4107;
+constexpr int NEURAL_TABLE=1470;
+inline double neural_activation(double value,int act) {
     switch(act) {
     case 0: return value/(1.+std::exp(-value));
     case 1: return std::max(0.,value);
@@ -25,20 +25,20 @@ inline double net_logit(const Fit &fit,const double *x) {
         indices[i+1]=750+36*i+9*flag+value;
     }
     // nodes is a tagged in-process pointer to an aligned array of doubles
-    // (never to an array of Split when the V4 tag is present).
+    // (never to an array of Split when the neural tag is present).
     const auto *data=reinterpret_cast<const double *>(fit.nodes);
     const int count=int(fit.weights[0]);
-    require(count>0 && count<=8 && data && fit.trees==V4_MARKER);
+    require(count>0 && count<=8 && data && fit.trees==NEURAL_MARKER);
     int start=0;
     double total=0.;
     for (int j=0;j<count;j++) {
         const auto *meta=fit.weights+8+j*4;
         const int h=int(meta[0]),k=int(meta[1]),act=int(meta[2]);
         require(h>0 && h<=128 && k>0 && k<=64);
-        const int next=start+V4_TABLE*h+h*k+k+k+1;
+        const int next=start+NEURAL_TABLE*h+h*k+k+k+1;
         require(next<=fit.size);
         const auto *lut=data+start;
-        const auto *w=lut+V4_TABLE*h;
+        const auto *w=lut+NEURAL_TABLE*h;
         const auto *bias=w+h*k;
         const auto *out=bias+k;
         alignas(16) double a[128],b[64];
@@ -49,12 +49,12 @@ inline double net_logit(const Fit &fit,const double *x) {
         }
         std::copy_n(bias,k,b);
         for (int i=0;i<h;++i) {
-            const double v=v4_activation(a[i],act);
+            const double v=neural_activation(a[i],act);
             const double *row=w+i*k;
             for (int t=0;t<k;++t) b[t]+=v*row[t];
         }
         double y=out[k];
-        for (int i=0;i<k;++i) y+=v4_activation(b[i],act)*out[i];
+        for (int i=0;i<k;++i) y+=neural_activation(b[i],act)*out[i];
         total+=meta[3]*y;
         start=next;
     }

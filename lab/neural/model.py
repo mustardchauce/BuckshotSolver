@@ -89,7 +89,7 @@ class Neural(ct.PublicModel):
         self.boundary=fit
         self.model.boundary=fit
         # Retain array even if a Python search only holds the Forecast.
-        self.model._v4_weights=raw
+        self.model._neural_weights=raw
         self.doc['boundary']={'type':VERSION,'parameters':meta}
 
     def batch_logit(self,x):

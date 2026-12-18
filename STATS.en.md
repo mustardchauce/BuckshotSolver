@@ -1,10 +1,10 @@
 # Solver benchmarks
 
-**English** · [简体中文](STATS.md) · [Project overview](README.en.md) · [Simulation sample](benchmarks/v4fast.jsonl) · [Statistics script](benchmarks/summarize.py)
+**English** · [简体中文](STATS.md) · [Project overview](README.en.md) · [Simulation sample](benchmarks/1.0.jsonl) · [Statistics script](benchmarks/summarize.py)
 
-## V4 Fast win rates
+## BuckshotSolver 1.0 win rates
 
-The released solver uses V4 Fast. Each test used 300 independently generated starts, played once each. Every start ended in defeat or completion of the specified number of rounds.
+Each test used 300 independently generated starts, played once each. Every start ended in defeat or completion of the specified number of rounds.
 
 | Objective | Wins / starts | Win rate | 95% confidence interval |
 | --- | ---: | ---: | ---: |
@@ -19,7 +19,7 @@ Of 300 pairs, 17 ended in the first round and 10 in the second. The other 273 co
 
 Wilson intervals describe sampling uncertainty. They do not capture differences between the simulator and game, errors in the Dealer model, or interaction delays. The three paired metrics share the same trials.
 
-## V4 Fast search latency
+## Version 1.0 search latency
 
 | Decisions | Median | P90 | P95 | P99 | Mean | Maximum |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -28,7 +28,7 @@ Wilson intervals describe sampling uncertainty. They do not capture differences 
 **7,105 decisions (99.09%)** took less than one second. P95 is the time at the 95th percentile of sorted observations. A few complex positions raise the mean.
 
 - **Environment.** Windows x64, Intel Core i9-13900HX, Python 3.12.7 and MinGW-w64 GCC 8.1.0. One search thread ran at below-normal process priority.
-- **Policy.** Public observations, V4 neural evaluation and V4 Fast ranking. Main search limits per move were 9 seconds, 40 million nodes and depth 30. Only the simulator had access to the underlying hidden state.
+- **Policy.** Public observations, neural evaluation and the move ranking used in version 1.0. Main search limits per move were 9 seconds, 40 million nodes and depth 30. Only the simulator had access to the underlying hidden state.
 - **Timing.** The clock ran from root preparation through move ranking and cleanup. It excluded model loading, simulator transitions, panel communication and animation. Budget checks and cleanup can add a small overhead.
 - **Timeouts.** Three searches ran out of time. The simulator continued with the best available move. The results and timings include these trials. The other 7,167 decisions completed the search for the current load. Outcomes beyond a reload or item carryover still rely on estimates.
 
@@ -40,11 +40,11 @@ From the repository root, run the following with Python 3.10 or later. It uses o
 python benchmarks/summarize.py
 ```
 
-Each line in [the sample](benchmarks/v4fast.jsonl) contains the trial length, seed, rounds won, timeout count and per-decision times in milliseconds. Standalone seeds range from 6780000 to 6780299. Paired seeds range from 6781000 to 6781299. The script recomputes rates, intervals and nearest-rank percentiles from these observations. Run [demo.py](demo.py) to time the example positions on your computer.
+Each line in [the sample](benchmarks/1.0.jsonl) contains the trial length, seed, rounds won, timeout count and per-decision times in milliseconds. Standalone seeds range from 6780000 to 6780299. Paired seeds range from 6781000 to 6781299. The script recomputes rates, intervals and nearest-rank percentiles from these observations. Run [demo.py](demo.py) to time the example positions on your computer.
 
-## Larger historical V4 study
+## Larger study of an earlier version
 
-V4 Fast uses the same public observations and neural weights as V4. It applies the same ranking rule during tree search and final selection. When several moves guarantee a win before inventory clearing or cashing out, it favors shorter estimated animation time. The two versions can choose different moves, so historical V4 results are shown separately.
+Version 1.0 uses the same public observations and neural weights as the earlier version. It applies the same ranking rule during tree search and final selection. When several moves guarantee a win before inventory clearing or cashing out, it favors shorter estimated animation time. The two versions can choose different moves, so the earlier results are shown separately.
 
 ### Inventory-based segments
 
@@ -61,10 +61,10 @@ In steady play, a three-round cycle contains one standalone round and one pair. 
 
 ### Run length and search cost
 
-With continuous doubling until defeat, V4 cleared a mean of **19.98 rounds** across 4,000 starts. The median was 14, P90 was 47 and P99 was 93. Across 696,006 decisions the median search took 2.24 ms, P95 took 153.97 ms and P99 took 667.73 ms. Some trajectories reused decisions from matching objectives. Resource-limited cases were rechecked individually. Differences in sample design, load and retry rules prevent a direct speed comparison with V4 Fast.
+With continuous doubling until defeat, the earlier solver cleared a mean of **19.98 rounds** across 4,000 starts. The median was 14, P90 was 47 and P99 was 93. Across 696,006 decisions the median search took 2.24 ms, P95 took 153.97 ms and P99 took 667.73 ms. Some trajectories reused decisions from matching objectives. Resource-limited cases were rechecked individually. Differences in sample design, load and retry rules prevent a direct speed comparison with version 1.0.
 
 ### Estimated room for improvement
 
 The study rescored candidate moves under several continuation models and accumulated the estimated value of missed opportunities. Under the main assumptions, an improved policy might reach 94.57% on standalone rounds and 91.97% on pairs. That implies 86.98% per three-round cycle, or **95.46%** per equivalent round.
 
-This estimate depends on assumptions about Dealer behavior, model error and future positions. No tested strategy has established that figure as an optimum. The historical study is available here in summary form. The release includes inference code, weights, synthetic examples and the V4 Fast sample. It omits the training environment and full research simulator.
+This estimate depends on assumptions about Dealer behavior, model error and future positions. No tested strategy has established that figure as an optimum. The historical study is available here in summary form. The release includes inference code, weights, synthetic examples and the version 1.0 sample. It omits the training environment and full research simulator.

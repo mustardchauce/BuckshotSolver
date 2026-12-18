@@ -1,4 +1,4 @@
-"""Recompute V4 Fast pass rates and search latency from the bundled simulation sample."""
+"""Recompute pass rates and search latency from the bundled simulation sample."""
 import json
 from math import ceil, sqrt
 from pathlib import Path
@@ -15,7 +15,7 @@ def rate(name, won, total):
 
 
 def main():
-    path = Path(__file__).with_name("v4fast.jsonl")
+    path = Path(__file__).with_name("1.0.jsonl")
     trials = [json.loads(line) for line in path.read_bytes().splitlines()]
     if len({r["seed"] for r in trials}) != len(trials):
         raise ValueError("Duplicate simulation seeds")

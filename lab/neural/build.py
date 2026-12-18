@@ -18,7 +18,7 @@ from uuid import uuid4
 
 SENTINEL=-4107
 TEST=r"""
-API int bs_value_build() {return bs::V4_MARKER;}
+API int bs_value_build() {return bs::NEURAL_MARKER;}
 API int bs_value_probe(const Fit *fit, const double *x, int n, double *out) {
     if (!fit || !out || !x || n<1 || n>1000000) return BAD_INPUT;
     return guarded([&]{
@@ -40,7 +40,7 @@ def generated():
     dep='#include "graph.hpp"'
     if s.count(before)!=1 or s.count(dep)!=1:raise RuntimeError('unexpected forecast implementation')
     src['forecast.hpp']=s.replace(dep,dep+'\n#include "neural.hpp"').replace(
-        before,before+'\n        if(fit.trees==V4_MARKER) return net_logit(fit,x);').encode('utf8')
+        before,before+'\n        if(fit.trees==NEURAL_MARKER) return net_logit(fit,x);').encode('utf8')
     src['kernel.cpp']+=TEST.encode('utf8')
     return src
 
@@ -54,7 +54,7 @@ def files(materialize=False):
     src=tuple(folder/k for k in sorted(data))
     for p in src:
         if not p.exists() and materialize:p.write_bytes(data[p.name])
-        if not p.exists() or p.read_bytes()!=data[p.name]:raise RuntimeError('build with python -m lab.v4.build first')
+        if not p.exists() or p.read_bytes()!=data[p.name]:raise RuntimeError('build with python -m lab.neural.build first')
     return dest,src
 
 
@@ -85,7 +85,7 @@ def compile_kernel():
 def identity():
     with isolated():
         path=native_build.target()
-        if not native_build.verify(path):raise RuntimeError('stale V4 kernel. Run python -m lab.v4.build')
+        if not native_build.verify(path):raise RuntimeError('stale neural kernel. Run python -m lab.neural.build')
         return batch.read(path.with_suffix('.json'))
 
 

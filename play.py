@@ -2,7 +2,8 @@ from pathlib import Path
 import os,sys,subprocess,threading,secrets
 from unittest.mock import patch
 import psutil
-from lab.v4fast import service
+from lab import __version__
+from lab.policy import service
 import native_backend as nb
 import server
 from build_mod import build
@@ -10,11 +11,11 @@ from build_mod import build
 ROOT=Path(__file__).resolve().parent
 
 def initialize():
-    for name in ('lab.v4.build','lab.v4fast.build'):
+    for name in ('lab.neural.build','lab.policy.build'):
         subprocess.run([sys.executable,'-B','-m',name],cwd=ROOT,check=True)
     (ROOT/'replays').mkdir(exist_ok=True)
     with service.active() as info:
-        print('V4 Fast',info['native_build'],'OK')
+        print('BuckshotSolver', __version__,info['native_build'],'OK')
 
 def launch(test=False):
     exe=build()
@@ -46,7 +47,7 @@ def launch(test=False):
             if test:
                 opts=['--headless','--audio-driver','Dummy','--script',(ROOT/'mod/validate.gd').as_posix()]
             log=exe.parent/'game-session.log'
-            print('Offline V4 Fast | F8 panel | F9 stop automatic play | Keep this window open.',flush=True)
+            print(f'BuckshotSolver {__version__} | Offline | F8 panel | F9 stop automatic play | Keep this window open.',flush=True)
             with log.open('wb') as stream:
                 r=subprocess.run([str(exe),*opts],env=env,cwd=exe.parent,stdout=stream,stderr=stream,timeout=50 if test else None)
             if r.returncode:

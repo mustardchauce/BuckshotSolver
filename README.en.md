@@ -1,10 +1,10 @@
-# BuckshotSolver
+# BuckshotSolver 1.0
 
 **English** · [简体中文](README.md) · [Benchmark details](STATS.en.md)
 
 BuckshotSolver is an offline decision assistant for **Double or Nothing**, the single-player endless mode in *Buckshot Roulette*. It compares moves using information available to the player. The in-game panel can show advice, play one step, finish your turn, or play the current run. You can switch between English and Simplified Chinese at any time.
 
-**V4 Fast simulation** · **95.67%** single-round win rate · **91.00%** two-round win rate · **1.70 ms** median search time
+**Version 1.0 simulation** · **95.67%** single-round win rate · **91.00%** two-round win rate · **1.70 ms** median search time
 
 [How it works](#how-it-works) · [Results](#results) · [Setup](#setup) · [Controls](#controls) · [Try the examples](#try-the-examples)
 
@@ -29,11 +29,11 @@ Give the player a second charge. Keep the Dealer at one charge and leave one bla
 
 The extra charge lets you survive a normal hit. If your first shot hits the Dealer, the magnifying glass is still available next round. With carryover, the model puts the advantage of shooting first at about **0.77 percentage points**.
 
-[Example positions](examples.json) · [Public tracking](solver/public_tracker.py) · [Search](solver/native/exact.hpp) · [Neural evaluation](lab/v4/neural.hpp) · [Move ranking](lab/v4fast/ranking.hpp)
+[Example positions](examples.json) · [Public tracking](solver/public_tracker.py) · [Search](solver/native/exact.hpp) · [Neural evaluation](lab/neural/neural.hpp) · [Move ranking](lab/policy/ranking.hpp)
 
 ## Results
 
-V4 Fast played two sets of 300 simulated starts. The two-round test starts in the third round of a set and continues into the first round of the next set with both inventories carried over.
+BuckshotSolver 1.0 played two sets of 300 simulated starts. The two-round test starts in the third round of a set and continues into the first round of the next set with both inventories carried over.
 
 | Objective | Wins / starts | Win rate |
 | --- | ---: | ---: |
@@ -44,7 +44,7 @@ V4 Fast played two sets of 300 simulated starts. The two-round test starts in th
 
 Across 7,170 decisions on one search thread on an Intel Core i9-13900HX, median search time was **1.70 ms**. The 95th percentile was **173.84 ms** and **99.09%** of searches took less than one second. These figures include three timeouts and exclude game animations and panel communication.
 
-The panel shows estimates for the current position. Results depend on the Dealer model and the search budget. Optimal play is not guaranteed. See [methods, confidence intervals and the larger V4 study](STATS.en.md).
+The panel shows estimates for the current position. Results depend on the Dealer model and the search budget. Optimal play is not guaranteed. See [methods, confidence intervals and the larger study of an earlier version](STATS.en.md).
 
 ## Setup
 
@@ -88,8 +88,8 @@ To run just the examples without installing the game, use Windows x64, Python 3.
 ```bat
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m lab.v4.build
-.venv\Scripts\python.exe -m lab.v4fast.build
+.venv\Scripts\python.exe -m lab.neural.build
+.venv\Scripts\python.exe -m lab.policy.build
 .venv\Scripts\python.exe demo.py
 ```
 
@@ -97,4 +97,4 @@ python -m venv .venv
 
 The original game installation stays unchanged. The offline copy disables Steam integration, uses a separate save directory under `runtime/profile` and contacts the solver on a random local loopback port. Multiplayer and score submission are unavailable. Local logs and observations in `runtime/` and `replays/` are excluded from Git. Keep generated game files, Steam libraries, game assets and saves private.
 
-Original solver code and bundled V4 inference weights are released under the [MIT License](LICENSE). The game and third-party components belong to their respective owners. This project is independent of the game developer and publisher.
+Original solver code and bundled inference weights are released under the [MIT License](LICENSE). The game and third-party components belong to their respective owners. This project is independent of the game developer and publisher.

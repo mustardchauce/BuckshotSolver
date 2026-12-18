@@ -1,11 +1,11 @@
-"""Compare small synthetic information sets with the V4 Fast public solver."""
+"""Compare small synthetic information sets with BuckshotSolver."""
 import json
 from math import isclose
 from pathlib import Path
 from time import perf_counter
 from unittest.mock import patch
 
-from lab.v4fast import service
+from lab.policy import service
 from continuation import goal_probability
 import native_backend
 import search

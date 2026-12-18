@@ -1,4 +1,4 @@
-"""Only the JSON helpers used by V4 inference and local builds."""
+"""Only the JSON helpers used by neural inference and local builds."""
 import json
 from pathlib import Path
 

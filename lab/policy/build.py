@@ -1,8 +1,8 @@
-"""Compile V4 with a shared root/subtree ranking, isolated from the live V4 build."""
+"""Compile the search kernel with shared move ranking."""
 from functools import lru_cache
 from pathlib import Path
 from unittest.mock import patch
-from lab.v4 import build as base
+from lab.neural import build as base
 import native_backend as nb
 
 HERE=Path(__file__).resolve().parent
@@ -11,7 +11,7 @@ original=base.generated
 
 def change(s, old, new, count=1):
     if s.count(old)!=count:
-        raise ValueError(f'V4 source mismatch: {old!r} occurs {s.count(old)} times')
+        raise ValueError(f'Neural kernel source mismatch: {old!r} occurs {s.count(old)} times')
     return s.replace(old,new)
 
 

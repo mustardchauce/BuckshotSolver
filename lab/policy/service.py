@@ -1,9 +1,10 @@
-"""V4 with one native ranking policy for planning and execution."""
+"""Shared native ranking for planning and execution."""
 from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
-from lab.v4 import service as base
+from lab import __version__
+from lab.neural import service as base
 from . import build
 import native_backend as nb
 import search
@@ -21,7 +22,7 @@ def ordered(self, rows):
     proof=(nb.I*n)(*(self.survival_flag(a) for a,*_ in rows))
     clear=int(self.clear_after_win or self.bank_on_win)
     if build.library().bs_fast_order(result,n,clear,proof,order):
-        raise RuntimeError('V4 Fast failed to order candidates')
+        raise RuntimeError('Failed to order candidate moves')
     return [rows[i] for i in order]
 
 
@@ -32,7 +33,7 @@ def active(filename=PACKAGE):
     with base.active(filename) as meta:
         digest=sha256((meta['model_fingerprint']+kernel['sha256']).encode()+Path(__file__).read_bytes())
         info=dict(meta,model_fingerprint=digest.hexdigest()[:16],native_build=kernel['source_id'],
-                  selection_rule='v4-fast')
+                  selection_rule='shared-ranking',version=__version__)
         with patch.object(nb,'library',lambda:lib),patch.object(search.Solver,'ordered_rows',ordered), \
              patch.multiple(server,MODEL_FINGERPRINT=info['model_fingerprint'],NATIVE_BUILD=info['native_build'],
                             status=lambda pid=None:dict(base.BASE_STATUS(pid),**info)):

@@ -1,10 +1,10 @@
-"""Public-only learned value experiments, isolated from the production solver."""
+"""Neural network evaluation of public positions."""
 from pathlib import Path
 import os
 from .. import ROOT
 
 LAB=ROOT/'runtime'/'lab'
-BASE=LAB/'v4'
+BASE=LAB/'neural'
 HERE=Path(__file__).resolve().parent
 MODELS={'v1':ROOT/'solver/models/public_v1.json','v2':LAB/'fitDev/candidate.json',
         'v3':LAB/'score_study/model/candidate.json'}
