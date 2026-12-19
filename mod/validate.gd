@@ -111,6 +111,7 @@ func _test_languages(ui, result) -> bool:
 	_choose(panel, 0)
 	if not panel.compact_summary.text.contains("放大镜"): return false
 	if panel.steps.get_node("compare_actions").selected != 1: return false
+	if not _test_comparison(ui, result): return false
 	var finished = FinishedRun.new()
 	ui.round_manager = finished
 	ui._process(0.55)
@@ -122,4 +123,67 @@ func _test_languages(ui, result) -> bool:
 	if not panel.compact_summary.text.contains("stopped"): return false
 	if ui.public_history != original or TranslationServer.get_locale() != locale: return false
 	print("SOLVER_LANGUAGE_TESTS_PASSED")
+	return true
+
+# Synthetic results exercise the presentation rules without changing the move to execute.
+func _test_comparison(ui, result) -> bool:
+	var panel = ui.ui
+	var epoch = ui.execution_epoch
+	var history = ui.public_history.duplicate(true)
+	var live = ui.last_result.duplicate(true)
+	var snapshot = result.duplicate(true)
+	var a = {"type":"SHOOT","target":"OPPONENT"}
+	var b = {"type":"USE_ITEM","item":"MAGNIFIER"}
+	var prob = {"win_before_reload":0., "death_before_reload":0., "reload_alive":1., "unresolved":0.}
+	var rows = [{"action":a,"score":87.16183,"probabilities":prob}, {"action":b,"score":79.18,"probabilities":prob.duplicate()}]
+	var test = {"action":a, "value_model":"continuation", "debug":{"tree_complete":true,"stage":3},
+		"goal_estimate":{"kind":"carry","adjusted":true,"probability":0.94}, "ranking":rows}
+	var frozen = test.duplicate(true)
+	panel.show_plan(test)
+	var options = panel.steps.get_node_or_null("compare_actions")
+	if options == null or not options.get_item_text(1).contains("89.59%"): return false
+	options.select(1)
+	options.item_selected.emit(1)
+	var summary = panel.steps.get_node("comparison")
+	if not summary.visible or not summary.text.contains("93.58% → 89.59%") or not summary.text.contains("低 3.99"): return false
+	if summary.text.contains("94.00%") or test != frozen: return false
+	var detail = panel.steps.get_node("comparison_details")
+	if detail.get_child_count() != 5 or not detail.get_child(0).text.contains("重装后的局面"): return false
+	if panel.raw_chance(rows[0], "") != "" or panel.raw_chance({"score":101.0}, "stage") != "": return false
+	if panel.raw_chance({"score":99.999}, "bank") != ">99.99%": return false
+	if panel.raw_chance({"score":-99.999}, "stage") != "<0.01%": return false
+	if not panel.comparison_goal(rows[1], rows[0], "stage").contains("高 3.99"): return false
+	if not panel.comparison_goal(rows[1], rows[1], "stage").contains("相同"): return false
+	if not panel.comparison_goal(rows[1], {"score":79.181}, "stage").contains("不到"): return false
+	options.select(0)
+	options.item_selected.emit(0)
+	if summary.visible or panel.steps.get_node("comparison_details").visible: return false
+	var close = test.duplicate(true)
+	close.ranking[1].score = 87.3
+	close.ranking[0].probabilities.win_before_reload = 0.2
+	close.ranking[0].probabilities.reload_alive = 0.8
+	close.ranking[0].probabilities.death_before_reload = 1e-15
+	panel.show_plan(close)
+	options = panel.steps.get_node("compare_actions")
+	options.select(1)
+	options.item_selected.emit(1)
+	if not panel.steps.get_node("comparison_details").get_child(0).text.contains("估值接近"): return false
+	test.debug.tree_complete = false
+	rows[1].probabilities.unresolved = 0.2
+	if not panel.raw_chance(rows[1], "carry").is_empty(): return false
+	panel.show_plan(test)
+	options = panel.steps.get_node("compare_actions")
+	if options.get_item_text(1).contains("%"): return false
+	options.select(1)
+	options.item_selected.emit(1)
+	if not panel.steps.get_node("comparison").text.contains("缺少完整过关估值"): return false
+	var partial = panel.steps.get_node("comparison_details")
+	if partial.get_child_count() != 2 or not partial.get_child(1).get_child(0).text.contains("不是胜率"): return false
+	panel.expire_comparison()
+	if panel.steps.get_node_or_null("compare_actions") != null or not panel.displayed_plan.is_empty(): return false
+	panel.show_plan({"action":a,"ranking":[],"reused_plan":true})
+	if not (panel.steps.get_child(1) is Button): return false
+	panel.show_plan(result)
+	if ui.execution_epoch != epoch or ui.last_result != live or ui.public_history != history or result != snapshot: return false
+	print("SOLVER_COMPARISON_TESTS_PASSED")
 	return true

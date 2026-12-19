@@ -151,7 +151,7 @@ func build(owner):
 	style.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", style)
 	var col = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 6)
 	panel.add_child(col)
 	var header = HBoxContainer.new()
 	col.add_child(header)
@@ -172,7 +172,7 @@ func build(owner):
 	# Live line for the running search (10/A4); hidden unless a search is in flight.
 	progress_label = label(col, "")
 	progress_label.add_theme_color_override("font_color", Color("e6c68a"))
-	expanded_nodes.append(progress_label)
+	progress_label.hide()
 	compact_summary = label(col, "等待建议")
 	compact_summary.max_lines_visible = 2
 	compact_controls = HBoxContainer.new()
@@ -201,9 +201,11 @@ func build(owner):
 	tabs.add_theme_stylebox_override("panel", transparent)
 	var overview = page("行动")
 	host.info = label(overview, "等待无尽模式装弹与玩家回合……")
-	label(overview, "动作步骤").add_theme_color_override("font_color", Color("e6c68a"))
+	host.info.add_theme_font_size_override("font_size", 14)
+	host.info.add_theme_color_override("font_color", Color("afbfce"))
+	overview.add_theme_constant_override("separation", 6)
 	steps = VBoxContainer.new()
-	steps.add_theme_constant_override("separation", 8)
+	steps.add_theme_constant_override("separation", 6)
 	overview.add_child(steps)
 	label(steps, "暂无建议。获取公开局面后开始搜索。")
 	var general = page("常规")
@@ -300,6 +302,7 @@ func toggle_collapsed():
 
 func apply_collapsed():
 	for node in expanded_nodes: node.visible = not collapsed
+	progress_label.visible = not collapsed and not progress_data.is_empty()
 	compact_summary.visible = collapsed
 	compact_controls.visible = collapsed
 	message(collapse_button, "+ 展开" if collapsed else "− 收起")
@@ -352,10 +355,14 @@ func page(title) -> VBoxContainer:
 	scroll.name = title
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(scroll)
+	var padding = MarginContainer.new()
+	padding.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	padding.add_theme_constant_override("margin_right", 9)
+	scroll.add_child(padding)
 	var body = VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 12)
-	scroll.add_child(body)
+	padding.add_child(body)
 	return body
 
 func number(parent, caption, key, minimum, maximum, step):
@@ -458,25 +465,34 @@ func resource_text(data: Dictionary) -> String:
 		lines.append(t("若重装，补充前预计剩余 · 我方 %.2f 件 · 庄家 %.2f 件") % [reload.mine, reload.theirs])
 	return "\n".join(lines)
 
+func goal_name(kind: String) -> String:
+	return {"stage":t("过本关"), "bank":t("过本关并收分"), "carry":t("连过本关和下一关")}.get(kind, "")
+
+func raw_chance(row: Dictionary, kind: String) -> String:
+	# A resource breakdown is optional. A complete search and validated goal are not.
+	if goal_name(kind).is_empty() or not row.has("score"): return ""
+	if typeof(row.score) not in [TYPE_INT, TYPE_FLOAT]: return ""
+	var score = float(row.score)
+	var probs = row.get("probabilities", {})
+	if not is_finite(score) or absf(score) > 100.0: return ""
+	if float(probs.get("unresolved", 0.0)) != 0.0: return ""
+	var death = float(probs.get("death_before_reload", 0.0))
+	if not is_finite(death) or death < 0.0 or death + (score + 100.0) / 200.0 > 1.0000001: return ""
+	var pct = (score + 100.0) / 2.0
+	if pct > 0.0 and pct < 0.01: return "<0.01%"
+	if pct > 99.99 and pct < 100.0: return ">99.99%"
+	return "%.2f%%" % pct
+
 func comparison_goal(first: Dictionary, other: Dictionary, kind: String) -> String:
-	# Only a complete public continuation result has a goal kind. Use
-	# the same unadjusted scale for both actions, even if the chosen
-	# action alone also has a calibrated display estimate.
-	var horizons = {"stage":t("过本关"), "bank":t("过本关并收分"), "carry":t("连过本关和下一关")}
-	if not horizons.has(kind) or not first.has("score") or not other.has("score"): return ""
-	var a = float(first.score)
-	var b = float(other.score)
-	if not is_finite(a) or not is_finite(b) or absf(a) > 100.0 or absf(b) > 100.0: return ""
-	var title = t("%s（原始估值） %s → %s") % [horizons[kind],
-		chance_text((a + 100.0) / 200.0), chance_text((b + 100.0) / 200.0)]
-	var delta = (b - a) / 2.0
+	if raw_chance(first, kind).is_empty() or raw_chance(other, kind).is_empty(): return ""
+	# Subtract before rounding. The calibrated estimate belongs to one policy only.
+	var delta = (float(other.score) - float(first.score)) / 2.0
 	var gap = absf(delta)
-	if gap < 0.005:
-		return title + t("\n估值差不足 0.01 个百分点，建议同时看本轮失败风险。")
-	var direction = t("高") if delta > 0.0 else t("低")
-	var note = t("备选的估值%s %.2f 个百分点。") % [direction, gap]
-	if gap < 1.0: note += t("小差距可能来自模型误差。")
-	return title + "\n" + note
+	if delta == 0.0: return t("备选与建议的原始估值相同")
+	if gap < 0.01: return t("备选与建议相差不到 0.01 个百分点")
+	var text = t("备选的估值%s %.2f 个百分点。") % [t("高") if delta > 0.0 else t("低"), gap]
+	if gap < 1.0: text += t("小差距可能来自模型误差。")
+	return text
 
 func risk_tradeoff(first: Dictionary, other: Dictionary) -> String:
 	# Called only with complete goal scores on the same scale. These two
@@ -506,73 +522,169 @@ func risk_tradeoff(first: Dictionary, other: Dictionary) -> String:
 	return t("从现在算，备选本轮失败风险%s %.2f，之后才失败的风险%s %.2f（百分点）。%s") % [
 		t("增加") if early > 0 else t("减少"), absf(early), t("增加") if late > 0 else t("减少"), absf(late), verdict]
 
-func comparison_text(first: Dictionary, other: Dictionary, kind: String = "") -> String:
-	# Each row follows its own future policy. A difference in consumption
-	# is descriptive and must never be interpreted as a fixed item price.
+func comparison_detail(parent, first: Dictionary, other: Dictionary, kind: String):
+	# Both columns start at this observation and follow their own later policy.
 	var a = first.get("resources", {})
 	var b = other.get("resources", {})
-	if a.is_empty() or b.is_empty(): return ""
 	var current = first.get("probabilities", {})
 	var alternative = other.get("probabilities", {})
-	var lines = [t("当前建议 → 所选备选方案")]
 	var total = comparison_goal(first, other, kind)
 	if not total.is_empty():
-		lines.append(total)
 		var tradeoff = risk_tradeoff(first, other)
-		if not tradeoff.is_empty(): lines.append(tradeoff)
-	if not current.is_empty() and not alternative.is_empty():
-		lines.append(t("本轮过关 %s → %s，失败 %s → %s") % [
-			chance_text(current.win_before_reload), chance_text(alternative.win_before_reload),
-			chance_text(current.death_before_reload), chance_text(alternative.death_before_reload)])
+		if current.get("reload_alive") == 1.0 and alternative.get("reload_alive") == 1.0 and absf(first.score - other.score) >= 0.02:
+			tradeoff = t("两种方案都能活着重装，估值差来自重装后的局面。")
+		if other.score > first.score:
+			# Match the global score band and the six-decimal comparisons in ranking.hpp.
+			var best = float(other.score)
+			for row in displayed_plan.get("ranking", []):
+				best = maxf(best, float(row.get("score", best)))
+			var band = 0.5 + 0.002 * absf(best)
+			if best - first.score <= band + 0.00001 and current.has("death_before_reload") and alternative.has("death_before_reload"):
+				var risk = roundi(current.death_before_reload * 1000000)
+				var risk_b = roundi(alternative.death_before_reload * 1000000)
+				var wins = roundi(current.get("win_before_reload", 0.0) * 1000000)
+				var wins_b = roundi(alternative.get("win_before_reload", 1.0) * 1000000)
+				if risk < risk_b:
+					tradeoff = t("估值接近时优先保命。建议在本弹匣的死亡风险更低。")
+				elif risk == risk_b and wins > wins_b:
+					tradeoff = t("本弹匣死亡风险相同。估值接近时，优先选本弹匣更容易过关的方案。")
+		if not tradeoff.is_empty():
+			label(parent, tradeoff).add_theme_color_override("font_color", Color("96c9eb"))
+	var rows = []
+	var complete = true
+	for p in [current, alternative]:
+		if not p.has("win_before_reload") or not p.has("death_before_reload") or float(p.get("unresolved", 0.0)) != 0.0:
+			complete = false
+	if complete:
+		rows.append([t("本弹匣过关"), chance_text(current.win_before_reload), chance_text(alternative.win_before_reload)])
+		rows.append([t("本弹匣死亡"), chance_text(current.death_before_reload), chance_text(alternative.death_before_reload)])
 		if current.has("reload_alive") and alternative.has("reload_alive"):
-			lines.append(t("活着重装 %s → %s") % [chance_text(current.reload_alive), chance_text(alternative.reload_alive)])
-	lines.append(t("本轮预计自用 · 我方 %.2f → %.2f 件，庄家 %.2f → %.2f 件") % [
-		a.player_spent, b.player_spent, a.dealer_spent, b.dealer_spent])
-	if maxf(a.player_stole + a.dealer_stole, b.player_stole + b.dealer_stole) > 0.001:
-		lines.append(t("从对方取用 · 我方 %.2f → %.2f 件，庄家 %.2f → %.2f 件") % [
-			a.player_stole, b.player_stole, a.dealer_stole, b.dealer_stole])
-	for branch in ["win", "reload"]:
-		var left = a.get(branch, {})
-		var right = b.get(branch, {})
-		# A branch with zero mass has no conditional inventory or value.
-		# Show the other route's estimate without inventing a zero.
-		var show_left = left.get("retained", false) == true
-		var show_right = right.get("retained", false) == true
-		if not show_left and not show_right: continue
-		var condition = t("若过关，带入下关") if branch == "win" else t("若重装，补充前")
-		lines.append(t("%s · 我方 %s → %s 件，庄家 %s → %s 件") % [
-			condition, "%.2f" % left.mine if show_left else "—", "%.2f" % right.mine if show_right else "—",
-			"%.2f" % left.theirs if show_left else "—", "%.2f" % right.theirs if show_right else "—"])
-		# The validated display correction is for the recommendation as
-		# a whole. Conditional branch estimates stay on the model's scale.
-		var raw_left = show_left and left.has("estimated_success")
-		var raw_right = show_right and right.has("estimated_success")
-		if raw_left or raw_right:
-			var goal = t("过关后再过下一关") if branch == "win" else t("重装后完成过关目标")
-			lines.append(t("%s的机会（未校准） %s → %s") % [
-				goal, chance_text(left.estimated_success) if raw_left else "—",
-				chance_text(right.estimated_success) if raw_right else "—"])
-	if first.has("score") and other.has("score"):
-		lines.append(t("搜索评分 %.2f → %.2f 分。评分接近时优先比较本轮风险。") % [first.score, other.score])
-	return "\n".join(lines)
+			rows.append([t("活着重装"), chance_text(current.reload_alive), chance_text(alternative.reload_alive)])
+	elif current.has("death_lower") and alternative.has("death_lower") and current.has("policy_death_upper") and alternative.has("policy_death_upper"):
+		rows.append([t("本弹匣死亡范围"), chance_range(current.death_lower, current.policy_death_upper),
+			chance_range(alternative.death_lower, alternative.policy_death_upper)])
+	if not a.is_empty() and not b.is_empty():
+		rows.append([t("我方预计自用（件）"), "%.2f" % a.player_spent, "%.2f" % b.player_spent])
+		rows.append([t("庄家预计自用（件）"), "%.2f" % a.dealer_spent, "%.2f" % b.dealer_spent])
+		if maxf(a.player_stole, b.player_stole) > 0.001:
+			rows.append([t("我方取用对方道具（件）"), "%.2f" % a.player_stole, "%.2f" % b.player_stole])
+		if maxf(a.dealer_stole, b.dealer_stole) > 0.001:
+			rows.append([t("庄家取用对方道具（件）"), "%.2f" % a.dealer_stole, "%.2f" % b.dealer_stole])
+		for branch in ["win", "reload"]:
+			var left = a.get(branch, {})
+			var right = b.get(branch, {})
+			# Missing conditional inventory is distinct from an empty inventory.
+			var show_left = left.get("retained", false)
+			var show_right = right.get("retained", false)
+			if not show_left and not show_right: continue
+			var condition = t("若过关，带入下关") if branch == "win" else t("若重装，补充前")
+			for side in ["mine", "theirs"]:
+				var who = t("我方") if side == "mine" else t("庄家")
+				rows.append([condition + " · " + who, "%.2f" % left[side] if show_left else "—", "%.2f" % right[side] if show_right else "—"])
+			var raw_left = show_left and left.has("estimated_success")
+			var raw_right = show_right and right.has("estimated_success")
+			if not total.is_empty() and (raw_left or raw_right):
+				var goal = t("过关后再过下一关") if branch == "win" else t("重装后完成过关目标")
+				rows.append([goal + t("（未校准）"), chance_text(left.estimated_success) if raw_left else "—",
+					chance_text(right.estimated_success) if raw_right else "—"])
+	if total.is_empty() and first.has("score") and other.has("score"):
+		rows.append([t("搜索评分（不是胜率）"), "%.2f" % first.score, "%.2f" % other.score])
+	if rows.is_empty(): return
+	rows.push_front([t("本轮对照"), t("建议"), t("备选")])
+	for i in rows.size():
+		var row = HBoxContainer.new()
+		parent.add_child(row)
+		var changed = rows[i][1] != rows[i][2]
+		for j in 3:
+			var cell = label(row, rows[i][j])
+			cell.add_theme_font_size_override("font_size", 15)
+			if j > 0:
+				cell.size_flags_horizontal = Control.SIZE_SHRINK_END
+				cell.custom_minimum_size.x = 116
+				cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			var color = "e6c68a" if i == 0 else ("e3ebf2" if changed else "a3b2c3")
+			if j == 2 and changed and i > 0: color = "a8d8ff"
+			cell.add_theme_color_override("font_color", Color(color))
 
-func add_comparison(ranking: Array, kind: String = ""):
-	if ranking.size() < 2: return
+func show_first_move(result: Dictionary):
+	var ranking = result.get("ranking", [])
+	var debug = result.get("debug", {})
+	var kind = ""
+	if result.get("value_model") == "continuation" and debug.get("tree_complete", false):
+		kind = str(result.get("goal_estimate", {}).get("kind", ""))
+	var head = HBoxContainer.new()
+	steps.add_child(head)
+	var title = label(head, t("建议  %s") % action_label(result.action))
+	title.add_theme_color_override("font_color", Color("e6c68a"))
+	title.add_theme_font_size_override("font_size", 19)
+	var rate = raw_chance(ranking[0], kind) if not ranking.is_empty() else ""
+	if not rate.is_empty():
+		var value = label(head, t("%s · 估计 %s") % [goal_name(kind), rate])
+		value.autowrap_mode = TextServer.AUTOWRAP_OFF
+		value.size_flags_horizontal = Control.SIZE_SHRINK_END
+		value.add_theme_color_override("font_color", Color("91d5bf"))
+		value.add_theme_font_size_override("font_size", 18)
+		message(value, "各方案使用未校准的模型估值。", [], "tooltip_text")
+	if ranking.size() < 2:
+		if result.get("reused_plan", false):
+			button(steps, "重新计算以比较其他首步", host._recalculate)
+		elif ranking.size() == 1:
+			label(steps, "本次只有一个候选动作。")
+		else:
+			label(steps, "本次没有候选列表，可重新计算。")
+		return
 	var choices = OptionButton.new()
 	choices.name = "compare_actions"
-	choices.add_item(t("查看其他方案的取舍（仅比较）"))
+	choices.fit_to_longest_item = false
+	choices.clip_text = true
+	choices.custom_minimum_size.y = 36
+	choices.add_item(t("比较其他首步（%d 个备选，仅查看）") % (ranking.size() - 1))
 	for i in range(1, ranking.size()):
-		choices.add_item("%02d　%s" % [i+1, action_label(ranking[i].action)])
+		var summary = action_label(ranking[i].action)
+		var chance = raw_chance(ranking[i], kind)
+		if not rate.is_empty() and not chance.is_empty(): summary += "    " + chance
+		choices.add_item(summary)
 	steps.add_child(choices)
-	var details = label(steps, "")
-	details.name = "comparison"
+	var outcome = label(steps, "")
+	outcome.name = "comparison"
+	outcome.visible = false
+	outcome.add_theme_font_size_override("font_size", 17)
+	var note = label(steps, "只比较第一步，后续分别推演。选择不会执行，按 F9 停止自动。")
+	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_color_override("font_color", Color("b2c0d1"))
+	var details = VBoxContainer.new()
+	details.add_theme_constant_override("separation", 3)
+	steps.add_child(details)
+	details.name = "comparison_details"
 	details.visible = false
 	choices.item_selected.connect(func(i):
-		details.text = comparison_text(ranking[0], ranking[i], kind) if i > 0 else ""
-		details.visible = not details.text.is_empty()
+		var comparing = i > 0 and i < ranking.size()
+		outcome.visible = comparing
+		details.visible = comparing
+		tabs.get_tab_control(0).scroll_vertical = 0
+		for child in details.get_children():
+			child.queue_free()
+			details.remove_child(child)
+		if not comparing:
+			outcome.text = ""
+			return
+		var first = ranking[0]
+		var other = ranking[i]
+		var text = comparison_goal(first, other, kind)
+		var color = Color("e6c68a")
+		if text.is_empty():
+			text = t("备选缺少完整过关估值，可比较本轮数据。")
+		else:
+			var gap = (float(other.score) - float(first.score)) / 2.0
+			if absf(gap) >= 1.0: color = Color("92d9bf") if gap > 0.0 else Color("ffa996")
+			text = t("原始估值  %s → %s") % [rate, raw_chance(other, kind)] + "\n" + text
+		outcome.add_theme_color_override("font_color", color)
+		outcome.text = text
+		comparison_detail(details, first, other, kind)
 	)
 
 func clear_step_widgets():
+	tabs.get_tab_control(0).scroll_vertical = 0
 	# A second result may arrive before the frame ends. Detach old
 	# controls now so new comparison controls keep their intended names.
 	for child in steps.get_children():
@@ -584,6 +696,8 @@ func show_plan(result):
 	if compact_summary.has_meta("solver_text"): compact_summary.remove_meta("solver_text")
 	compact_summary.text = action_label(result.action)
 	clear_step_widgets()
+	show_first_move(result)
+	steps.add_child(HSeparator.new())
 	if result.has("probabilities"):
 		var probability = result.probabilities
 		var basis = str(probability.get("death_upper_basis", ""))
@@ -614,10 +728,13 @@ func show_plan(result):
 		elif debug.get("stage") == 3: horizon = t("连过本关和下一关")
 		var goal = result.get("goal_estimate", {})
 		if goal.has("probability"):
-			var estimate = t("跨阶段估值 · %s的机会为 %s（模型估计）") % [horizon, chance_text(goal.probability)]
-			if goal.get("adjusted", false):
-				estimate += t("\n两关概率已校准，仅用于展示。")
-			label(steps, estimate)
+			var ranked = result.get("ranking", [])
+			var shown = not ranked.is_empty() and debug.get("tree_complete", false) and not raw_chance(ranked[0], str(goal.get("kind", ""))).is_empty()
+			if not shown or goal.get("adjusted", false):
+				var estimate = t("跨阶段估值 · %s的机会为 %s（模型估计）") % [horizon, chance_text(goal.probability)]
+				if goal.get("adjusted", false):
+					estimate += t("\n此处是建议的校准值，上方比较统一使用原始估值。") if shown else t("\n两关概率已校准，仅用于展示。")
+				label(steps, estimate)
 		else:
 			label(steps,t("跨阶段估值 · 目标为%s。重装和过关后的收益由模型估算。") % horizon)
 		compact_summary.text += t("  ·  跨阶段估值")
@@ -643,6 +760,9 @@ func show_plan(result):
 		if debug.get("stop_reason") == "node_limit": detail += t(" · 达到节点上限")
 		if debug.get("stop_reason") == "time_limit": detail += t(" · 达到时间上限")
 		label(steps,detail)
+	if result.has("score"):
+		label(steps, t("局面评分 %s（不是胜率）") % str(result.score)).add_theme_color_override("font_color", Color("afbfce"))
+	label(steps, "动作步骤").add_theme_color_override("font_color", Color("e6c68a"))
 	var actions = result.get("steps", [result.action])
 	for i in range(actions.size()):
 		var text_value = "%02d   %s" % [i + 1, action_label(actions[i])]
@@ -654,10 +774,7 @@ func show_plan(result):
 		var text = resource_text(ranking[0].get("resources", {}))
 		if not text.is_empty():
 			label(steps, text)
-			var kind = ""
-			if result.get("value_model") == "continuation" and debug.get("tree_complete", false):
-				kind = str(result.get("goal_estimate", {}).get("kind", ""))
-			add_comparison(ranking, kind)
+
 	label(steps, t("确定性动作核对后沿用原计划；新信息、随机结果或局面偏差才重新搜索。"))
 	# Whether a continuation was actually frozen for the next state, and whether the plan that was
 	# supposed to serve this answer survived its check. Both come from the service
@@ -687,10 +804,22 @@ func show_search_progress(depth, score, stale, nodes, action):
 	if stale != null: line += t(" · %.1f 秒无改进") % float(stale)
 	if action_text != null and str(action_text) != "": line += t("\n当前最优：%s") % str(action_text)
 	message(progress_label, line)
+	progress_label.visible = not collapsed
 
 func clear_search_progress():
 	progress_data = []
 	message(progress_label, "")
+	progress_label.hide()
+
+func expire_comparison():
+	# An observation invalidates both branches. Retain the previous move through animations.
+	if displayed_plan.is_empty(): return
+	var move = displayed_plan.action
+	displayed_plan = {}
+	clear_step_widgets()
+	message(compact_summary, "上一步建议  %s", [move])
+	message(label(steps, ""), "上一步建议  %s", [move])
+	label(steps, "局面已变化，等待观察完成后重新计算。")
 
 func clear_plan():
 	displayed_plan = {}

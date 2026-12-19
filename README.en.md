@@ -72,6 +72,14 @@ The panel starts in Chinese on Chinese-language systems and English elsewhere. O
 
 The panel starts in advice mode. **Press F9 before the offer if you want to cash out manually.** Starting another run is up to you.
 
+### Compare a first move
+
+Press **F8** to open the panel. Press **F9** first if automatic play is active. In **Moves**, wait for a suggestion, open **Compare first moves** and select an alternative. The preview leaves both the recommendation and automatic play unchanged. **Play step** still performs the recommendation.
+
+Both lines start from the same position. After each possible first move the solver follows its own policy for that branch. Check the goal first. Winning this round and winning both rounds are different outcomes. For example, 93.58% versus 89.59% is a gap of 3.99 percentage points. Both values use the same uncalibrated model. Small differences may reflect model error. When estimates are close, the solver can favor survival and winning this load, so an alternative may have a slightly higher goal estimate. Scroll down for risk before reloading and available item statistics.
+
+If a saved plan has no alternatives, select **Recalculate to compare first moves**. Full goal estimates require future evaluation, a known stage and a completed search for this load. Search scores are not percentages.
+
 ## Try the examples
 
 After installation, run these commands in the repository folder.

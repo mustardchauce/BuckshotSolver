@@ -132,6 +132,7 @@ func public_event(kind: String, args: Array):
 	public_history.append(event)
 	_record({"event":event,"load":load_id})
 	revision += 1
+	if ui != null: ui.expire_comparison()
 	last_result = {}
 	if is_instance_valid(apply_button): apply_button.disabled = true
 	if kind == "load":
@@ -494,7 +495,7 @@ func _completed(result, code, _headers, body, generation := -1):
 	last_result = parsed
 	continuation_hint = false
 	if mode.selected == 0: _record({"suggestion":parsed,"load":load_id})
-	ui.message(info, "搜索深度 %s  ·  %s 节点  ·  %s 毫秒\n局面评分 %s（不是胜率）%s", [parsed.depth, parsed.nodes, parsed.elapsed_ms, parsed.score, "\n已达到预算，采用已完成搜索的建议" if parsed.get("budget_hit", false) else ""])
+	ui.message(info, "搜索深度 %s  ·  %s 节点  ·  %s 毫秒%s", [parsed.depth, parsed.nodes, parsed.elapsed_ms, "\n已达到预算，采用已完成搜索的建议" if parsed.get("budget_hit", false) else ""])
 	if parsed.get("reused_plan",false):
 		ui.message(info, "已核对局面，沿用原计划（未重新搜索）\n原搜索深度 %s · 原耗时 %s 毫秒", [parsed.source_search.depth,parsed.source_search.elapsed_ms])
 	elif parsed.get("plan_reuse_rejected",false):
@@ -518,6 +519,7 @@ func _execute():
 		if not _adopt_incumbent(): return
 	if executing or busy or releasing_memory or cancel_pending or last_result.is_empty(): return
 	if _state_key(_snapshot()) != last_key:
+		ui.expire_comparison()
 		ui.message(info, "局面已变化，请重新计算。")
 		last_result = {}
 		last_key = ""
